@@ -1,0 +1,27 @@
+# Python / uv
+server/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+
+# 本地 SQLite 数据库与真实聊天记录（严禁上传隐私数据）
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# Electron / Node.js
+desktop/node_modules/
+desktop/dist/
+desktop/out/
+desktop/release/
+
+# UniApp / HBuilderX
+mobile/unpackage/
+mobile/node_modules/
+
+# 系统与环境文件
+.DS_Store
+Thumbs.db
+.env
+.env.local
+*.log

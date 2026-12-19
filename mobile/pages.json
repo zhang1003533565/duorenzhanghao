@@ -1,0 +1,56 @@
+{
+  "pages": [
+    {
+      "path": "pages/inbox/index",
+      "style": {
+        "navigationBarTitleText": "接单消息大厅",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/chat/index",
+      "style": {
+        "navigationBarTitleText": "聊天工作台"
+      }
+    },
+    {
+      "path": "pages/accounts/index",
+      "style": {
+        "navigationBarTitleText": "闲鱼账号中心",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/settings/index",
+      "style": {
+        "navigationBarTitleText": "我的与服务器设置"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "闲鱼接单中枢",
+    "navigationBarBackgroundColor": "#FFDA00",
+    "backgroundColor": "#F5F6F8"
+  },
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#111111",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/inbox/index",
+        "text": "消息大厅"
+      },
+      {
+        "pagePath": "pages/accounts/index",
+        "text": "账号中心"
+      },
+      {
+        "pagePath": "pages/settings/index",
+        "text": "我的设置"
+      }
+    ]
+  }
+}

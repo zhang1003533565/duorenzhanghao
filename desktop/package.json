@@ -1,0 +1,12 @@
+{
+  "name": "xianyu-hub-desktop",
+  "version": "1.0.0",
+  "description": "闲鱼多账号官方网页版独立隔离桌面壳 + Xianyu-Hub 协同工作台",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

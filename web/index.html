@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>闲鱼接单中枢 · Web 全功能管理台</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --sidebar: #181c24;
+      --sidebar-hover: #252b37;
+      --brand: #ffda00;
+      --brand-dark: #e6c200;
+      --text: #1f2329;
+      --muted: #646a73;
+      --border: #e5e8ef;
+      --danger: #f54a45;
+      --success: #00b42a;
+      --blue: #3370ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* 左侧导航栏 */
+    .sidebar {
+      width: 224px;
+      background: var(--sidebar);
+      color: #d0d5dd;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .brand-box {
+      padding: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--brand); color: #111;
+      font-weight: 800; display: grid; place-items: center; font-size: 16px;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; color: #fff; }
+    .brand-sub { font-size: 11px; color: #8c95a6; }
+
+    .nav-list { padding: 14px 10px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-radius: 10px; cursor: pointer;
+      margin-bottom: 6px; font-size: 14px; transition: 0.15s;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active { background: var(--brand); color: #111; font-weight: 700; }
+    .nav-badge {
+      background: var(--danger); color: #fff; font-size: 11px;
+      padding: 1px 7px; border-radius: 10px; font-weight: 600;
+    }
+
+    .sidebar-foot {
+      padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; color: #9aa3b2;
+    }
+    .ws-pill { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    .dot.on { background: var(--success); }
+
+    /* 右侧主区 */
+    .main {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh;
+    }
+    .topbar {
+      height: 58px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .page-title { font-size: 17px; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    select, input, textarea {
+      border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+      font-size: 13px; outline: none; background: #fff; color: var(--text);
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--blue); }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: var(--brand); color: #111; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-dark { background: #1f2329; color: var(--brand); }
+    .btn-ghost { background: #f2f3f5; color: var(--text); }
+    .btn-ghost:hover { background: #e5e8ef; }
+    .btn-danger { background: #fff0f0; color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .panel { display: none; height: 100%; }
+    .panel.active { display: block; }
+
+    /* KPI 卡片与看板 */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface); border-radius: 14px; padding: 18px 20px;
+      border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .kpi-value { font-size: 28px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .dash-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--surface); border-radius: 14px; padding: 18px 20px;
+      border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* 7日柱状图 */
+    .chart-bars {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      height: 170px; padding-top: 16px; gap: 10px;
+    }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar-pair { display: flex; align-items: flex-end; gap: 4px; height: 130px; }
+    .bar { width: 14px; border-radius: 4px 4px 0 0; min-height: 4px; transition: height 0.3s; }
+    .bar.buyer { background: var(--blue); }
+    .bar.agent { background: var(--brand); }
+    .bar-day { font-size: 11px; color: var(--muted); margin-top: 8px; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+
+    /* 表格 */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: #fafbfc; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .tag-ok { background: #e8ffea; color: var(--success); }
+    .tag-warn { background: #fff7cc; color: #8c6200; }
+    .tag-err { background: #fff0f0; color: var(--danger); }
+    .tag-gray { background: #f2f3f5; color: var(--muted); }
+
+    /* 聊天工作台三栏 */
+    .chat-layout {
+      display: grid; grid-template-columns: minmax(210px, 260px) minmax(300px, 1fr) minmax(180px, 220px); gap: 14px;
+      height: calc(100vh - 98px);
+    }
+    .chat-col {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+    }
+    .col-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .conv-filters { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 6px; }
+    .conv-list { flex: 1; overflow-y: auto; }
+    .conv-item {
+      padding: 11px 12px; border-bottom: 1px solid #f2f3f5; cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .conv-item:hover { background: #f9fafc; }
+    .conv-item.active { background: #fffbe6; border-left: 3px solid var(--brand); }
+    .conv-avatar {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      object-fit: cover; background: #e9edf5; color: #4e5969;
+      display: grid; place-items: center; font-size: 14px; font-weight: 700; overflow: hidden;
+    }
+    .conv-thumb {
+      width: 42px; height: 42px; border-radius: 8px; flex-shrink: 0;
+      object-fit: cover; background: #f2f3f5;
+    }
+    .conv-main { flex: 1; min-width: 0; }
+    .conv-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 13px; }
+    .conv-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conv-msg { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .chat-header-wrap {
+      background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .chat-top-row {
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #f2f3f5;
+    }
+    .chat-item-card {
+      margin: 10px 16px; padding: 10px 14px; background: #f8f9fb; border-radius: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .item-thumb {
+      width: 44px; height: 44px; border-radius: 8px; background: #fff4b8; color: #8c6200;
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; flex-shrink: 0;
+    }
+    .item-price-pill {
+      font-size: 16px; font-weight: 800; color: #ff4d4f; white-space: nowrap;
+    }
+
+    .chat-body { flex: 1; overflow-y: auto; padding: 18px 20px; background: #ffffff; }
+    .msg-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
+    .msg-row.agent { flex-direction: row-reverse; }
+    .msg-row.system { justify-content: center; }
+    .msg-avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      display: grid; place-items: center; font-size: 13px; font-weight: 700;
+      background: #e9edf5; color: #4e5969;
+    }
+    .msg-avatar img, .conv-avatar img, .item-thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .msg-row.agent .msg-avatar { background: #ffe60f; color: #111; }
+    .msg-col { max-width: 72%; display: flex; flex-direction: column; }
+    .msg-row.agent .msg-col { align-items: flex-end; }
+    .bubble-meta { font-size: 11px; color: #9aa1ad; margin-bottom: 5px; }
+    .bubble {
+      padding: 10px 14px; font-size: 14px; line-height: 1.55; word-break: break-word;
+    }
+    .bubble.buyer {
+      background: #f2f3f5; color: #1f2329; border-radius: 4px 14px 14px 14px;
+    }
+    .bubble.agent {
+      background: #ffe60f; color: #111111; border-radius: 14px 4px 14px 14px;
+    }
+    .conv-tabs {
+      display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px;
+    }
+    .conv-pill {
+      padding: 4px 12px; border-radius: 14px; font-size: 12px; cursor: pointer;
+      color: var(--muted); background: #f2f3f5; font-weight: 600;
+    }
+    .conv-pill.active { background: #1f2329; color: var(--brand); }
+    .conv-search {
+      padding: 4px 12px 8px; border-bottom: 1px solid var(--border);
+    }
+    .conv-search input { width: 100%; padding: 6px 10px; font-size: 12px; border-radius: 16px; background: #f5f6f8; }
+    .sync-banner {
+      display: none; align-items: center; justify-content: center; gap: 8px;
+      padding: 7px 12px; background: #fffbe6; color: #8c6200; font-size: 12px;
+      border-bottom: 1px solid #ffe58f; flex-shrink: 0;
+    }
+    .sync-banner.show { display: flex; }
+    .bubble-foot {
+      display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: #b0b6c2;
+    }
+    .read-tag { font-size: 11px; font-weight: 600; }
+    .read-tag.read { color: #9aa1ad; }
+    .read-tag.unread { color: #ff7a00; }
+
+    /* 闲鱼同款底部多行输入区 */
+    .chat-composer {
+      border-top: 1px solid var(--border); background: #fff; padding: 8px 16px 12px;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .composer-tools {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 16px;
+    }
+    .emoji-btn {
+      cursor: pointer; padding: 2px 5px; border-radius: 6px; user-select: none;
+    }
+    .emoji-btn:hover { background: #f2f3f5; }
+    .composer-textarea {
+      width: 100%; height: 68px; border: none; resize: none; outline: none;
+      font-size: 14px; line-height: 1.5; font-family: inherit; padding: 2px 0;
+    }
+    .composer-foot {
+      display: flex; align-items: center; justify-content: space-between; margin-top: 4px;
+    }
+    .composer-tip { font-size: 11px; color: #9aa1ad; }
+    .xy-send-btn {
+      border: none; border-radius: 18px; padding: 7px 22px; font-size: 13px;
+      font-weight: 700; background: #ffe60f; color: #111; cursor: pointer;
+    }
+    .xy-send-btn:hover { background: #f5db00; }
+
+    .qr-list { flex: 1; overflow-y: auto; padding: 12px; }
+    .qr-card {
+      padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 10px; cursor: pointer; font-size: 12px;
+    }
+    .qr-card:hover { border-color: var(--brand-dark); background: #fffdf0; }
+    .qr-card b { display: block; margin-bottom: 4px; font-size: 13px; }
+
+    .form-inline { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1f2329; color: #fff; padding: 10px 18px; border-radius: 10px;
+      font-size: 13px; display: none; z-index: 999; pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+    }
+    .webhook-code {
+      font-family: monospace; font-size: 12px; color: var(--blue);
+      background: #f0f5ff; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+    }
+    @media (max-width: 1180px) {
+      .sidebar { width: 186px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-grid { grid-template-columns: 1fr; }
+      .chat-layout { grid-template-columns: 220px 1fr; }
+      .chat-layout > .chat-col:last-child { grid-column: 1 / -1; max-height: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-logo">闲</div>
+      <div>
+        <div class="brand-title">Xianyu-Hub</div>
+        <div class="brand-sub">多号协同接单中枢</div>
+      </div>
+    </div>
+    <div class="nav-list">
+      <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <span>📊 数据总览看板</span>
+      </div>
+      <div class="nav-item" data-tab="chat" onclick="switchTab('chat')">
+        <span>💬 协同聊天工作台</span>
+        <span class="nav-badge" id="navUnread" style="display:none">0</span>
+      </div>
+      <div class="nav-item" data-tab="accounts" onclick="switchTab('accounts')">
+        <span>📱 闲鱼账号中心</span>
+      </div>
+      <div class="nav-item" data-tab="team" onclick="switchTab('team')">
+        <span>👥 团队与话术管理</span>
+      </div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="ws-pill">
+        <span class="dot" id="wsDot"></span>
+        <span id="wsLabel">WebSocket 连接中...</span>
+      </div>
+      <div>App 与 Web 实时同步</div>
+    </div>
+  </aside>
+
+  <!-- 右侧内容 -->
+  <main class="main">
+    <header class="topbar">
+      <div class="page-title" id="pageTitle">数据总览看板</div>
+      <div class="topbar-right">
+        <span style="font-size:12px;color:#646a73">当前操作身份：</span>
+        <select id="memberSelect" onchange="onMemberChange()"></select>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 1. 数据总览看板 -->
+      <section class="panel active" id="panel-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">在线闲鱼账号</div>
+            <div class="kpi-value" id="kpiAccounts">0 / 0</div>
+            <div class="kpi-sub">支持多账号实时掉线告警</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">待认领会话池</div>
+            <div class="kpi-value" id="kpiUnclaimed" style="color:var(--danger)">0</div>
+            <div class="kpi-sub" id="kpiConvSub">总会话 0 · 未读 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">今日消息总量</div>
+            <div class="kpi-value" id="kpiTodayMsg">0</div>
+            <div class="kpi-sub" id="kpiTotalMsg">累计消息 0 条</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">当前在线客服</div>
+            <div class="kpi-value" id="kpiOnlineMembers" style="color:var(--success)">0</div>
+            <div class="kpi-sub">含 Web 与手机 App 在线终端</div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-title">
+              <span>近 7 日消息趋势</span>
+              <div class="legend">
+                <span><i style="background:var(--blue)"></i>买家来信</span>
+                <span><i style="background:var(--brand)"></i>团队回复</span>
+              </div>
+            </div>
+            <div class="chart-bars" id="trendChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">各闲鱼账号接单分布</div>
+            <table>
+              <thead><tr><th>账号</th><th>会话数</th><th>消息数</th><th>状态</th></tr></thead>
+              <tbody id="accountStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">团队成员接单绩效</div>
+          <table>
+            <thead><tr><th>成员</th><th>角色</th><th>在线状态</th><th>当前跟进会话</th><th>累计回复条数</th></tr></thead>
+            <tbody id="memberStatsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. 协同聊天工作台 -->
+      <section class="panel" id="panel-chat">
+        <div class="chat-layout">
+          <div class="chat-col">
+            <div class="col-head">
+              <span>消息列表</span>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="markAllRead()" title="全部标为已读">全部已读</button>
+                <button class="btn btn-ghost btn-sm" onclick="loadConversations()">刷新</button>
+              </div>
+            </div>
+            <div class="conv-tabs">
+              <span class="conv-pill active" id="pill-all" onclick="setReadFilter('all')">全部</span>
+              <span class="conv-pill" id="pill-unread" onclick="setReadFilter('unread')">未读</span>
+            </div>
+            <div class="conv-filters">
+              <select id="filterStatus" style="flex:1" onchange="loadConversations()">
+                <option value="">全部状态</option>
+                <option value="unclaimed">待认领池</option>
+                <option value="mine">我跟进的</option>
+              </select>
+              <select id="filterAccount" style="flex:1" onchange="loadConversations()">
+                <option value="">全部账号</option>
+              </select>
+            </div>
+            <div class="conv-search">
+              <input id="convSearch" placeholder="搜索买家昵称、商品或消息..." oninput="renderConvList()" />
+            </div>
+            <div class="conv-list" id="convList"></div>
+          </div>
+
+          <div class="chat-col">
+            <div class="chat-header-wrap" id="chatHeader">
+              <div class="chat-top-row">
+                <span style="font-weight:700;font-size:15px">请选择左侧会话开始接单</span>
+              </div>
+            </div>
+            <div class="sync-banner" id="syncBanner">🔄 正在从闲鱼同步完整历史对话...</div>
+            <div class="chat-body" id="chatBody">
+              <div style="text-align:center;color:#8f959e;margin-top:90px">点击左侧会话即可同步闲鱼历史聊天记录</div>
+            </div>
+            <div class="chat-composer" id="chatInputBox">
+              <div class="composer-tools">
+                <span class="emoji-btn" onclick="insertEmoji('😊')" title="微笑">😊</span>
+                <span class="emoji-btn" onclick="insertEmoji('👌')" title="OK">👌</span>
+                <span class="emoji-btn" onclick="insertEmoji('🙏')" title="感谢">🙏</span>
+                <span class="emoji-btn" onclick="insertEmoji('👍')" title="赞">👍</span>
+              </div>
+              <textarea id="replyInput" class="composer-textarea" placeholder="请输入消息，按 Enter 键发送，Shift+Enter 换行" onkeydown="onComposerKeydown(event)"></textarea>
+              <div class="composer-foot">
+                <span class="composer-tip">未认领时发送将自动抢单认领</span>
+                <button class="xy-send-btn" onclick="sendReply()">发送</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-col">
+            <div class="col-head"><span>快捷话术（点击填入）</span></div>
+            <div class="qr-list" id="chatQrList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 账号中心 -->
+      <section class="panel" id="panel-accounts">
+        <div class="card">
+          <div class="card-title">添加闲鱼账号</div>
+          <div class="form-inline">
+            <input id="accName" placeholder="账号备注名（如：闲鱼三号-设计）" style="width:240px" />
+            <input id="accRemark" placeholder="业务备注（选填）" style="width:240px" />
+            <button class="btn btn-primary" onclick="addAccount()">+ 添加账号</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">已挂载闲鱼账号</div>
+          <table>
+            <thead><tr><th>账号名称</th><th>状态</th><th>最后活跃时间</th><th>操作</th></tr></thead>
+            <tbody id="accountsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. 团队与话术 -->
+      <section class="panel" id="panel-team">
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-title">新增团队成员</div>
+            <div class="form-inline">
+              <input id="newMemberName" placeholder="成员昵称（如：客服-小张）" />
+              <input id="newMemberAvatar" placeholder="头像 Emoji" value="🧑" style="width:90px" />
+              <button class="btn btn-primary" onclick="addMember()">添加成员</button>
+            </div>
+            <table>
+              <thead><tr><th>成员</th><th>ID</th><th>在线</th></tr></thead>
+              <tbody id="teamTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">快捷话术库</div>
+            <div class="form-inline">
+              <input id="newQrTitle" placeholder="标题（如：催单）" style="width:130px" />
+              <input id="newQrContent" placeholder="话术内容" style="flex:1" />
+              <button class="btn btn-primary" onclick="addQuickReply()">新增</button>
+            </div>
+            <table>
+              <thead><tr><th>标题</th><th>内容</th><th>操作</th></tr></thead>
+              <tbody id="qrTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      currentTab: 'dashboard',
+      memberId: localStorage.getItem('xy_web_member') || 'm_admin',
+      readFilter: 'all', // all | unread
+      members: [],
+      accounts: [],
+      conversations: [],
+      quickReplies: [],
+      activeConvId: null,
+      activeConv: null,
+      messages: [],
+      ws: null,
+      syncHideTimer: null
+    };
+
+    const titles = {
+      dashboard: '数据总览看板',
+      chat: '协同聊天工作台',
+      accounts: '闲鱼账号中心',
+      team: '团队与话术管理'
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || '请求失败');
+      return data;
+    }
+
+    function switchTab(tab) {
+      state.currentTab = tab;
+      document.getElementById('pageTitle').textContent = titles[tab];
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tab);
+      });
+      document.querySelectorAll('.panel').forEach(el => {
+        el.classList.toggle('active', el.id === `panel-${tab}`);
+      });
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      if (state.currentTab === 'dashboard') loadStats();
+      if (state.currentTab === 'chat') { loadConversations(); loadQuickReplies(); }
+      if (state.currentTab === 'accounts') loadAccounts();
+      if (state.currentTab === 'team') { loadMembers(); loadQuickReplies(); }
+    }
+
+    function connectWS() {
+      if (state.ws) { try { state.ws.close(); } catch (_) {} }
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws/${encodeURIComponent(state.memberId)}`);
+      state.ws = ws;
+      ws.onopen = () => {
+        document.getElementById('wsDot').classList.add('on');
+        document.getElementById('wsLabel').textContent = '实时推送已连接';
+      };
+      ws.onclose = () => {
+        document.getElementById('wsDot').classList.remove('on');
+        document.getElementById('wsLabel').textContent = '连接断开，重连中...';
+        setTimeout(() => { if (state.ws === ws) connectWS(); }, 3000);
+      };
+      ws.onmessage = (ev) => {
+        const data = JSON.parse(ev.data);
+        if (data.event === 'new_message') {
+          loadStats();
+          loadConversations();
+          if (data.conversation && data.conversation.id === state.activeConvId) {
+            openConversation(state.activeConvId, false);
+          }
+          if (data.message && data.message.sender_type === 'buyer') {
+            showToast(`新消息 [${data.conversation.account_nickname}] ${data.message.sender_name}: ${data.message.content.slice(0, 24)}`);
+          }
+        } else if (data.event === 'conversation_updated') {
+          loadStats();
+          loadConversations();
+          if (data.conversation && data.conversation.id === state.activeConvId) {
+            setSyncing(false);
+            openConversation(state.activeConvId, false, false, false);
+          }
+        } else if (data.event === 'account_status') {
+          loadAccounts();
+          loadStats();
+          if (data.account && data.account.status !== 'online') {
+            showToast(`⚠ 账号掉线告警：${data.account.nickname}`);
+          }
+        } else if (data.event === 'member_presence') {
+          loadStats();
+          loadMembers();
+        }
+      };
+    }
+
+    async function loadMembers() {
+      const res = await api('/api/members');
+      state.members = res.items || [];
+      const sel = document.getElementById('memberSelect');
+      sel.innerHTML = state.members.map(m =>
+        `<option value="${m.id}" ${m.id === state.memberId ? 'selected' : ''}>${m.avatar} ${m.name}</option>`
+      ).join('');
+      document.getElementById('teamTableBody').innerHTML = state.members.map(m => `
+        <tr>
+          <td>${m.avatar} ${m.name}</td>
+          <td style="color:#8f959e">${m.id}</td>
+          <td><span class="tag ${m.online ? 'tag-ok' : 'tag-gray'}">${m.online ? '在线' : '离线'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function onMemberChange() {
+      state.memberId = document.getElementById('memberSelect').value;
+      localStorage.setItem('xy_web_member', state.memberId);
+      connectWS();
+      if (state.activeConvId) openConversation(state.activeConvId, false);
+      loadConversations();
+      showToast('已切换操作身份');
+    }
+
+    async function loadStats() {
+      const data = await api('/api/stats/overview');
+      const k = data.kpi;
+      document.getElementById('kpiAccounts').textContent = `${k.accounts_online} / ${k.accounts_total}`;
+      document.getElementById('kpiUnclaimed').textContent = k.conversations_unclaimed;
+      document.getElementById('kpiConvSub').textContent = `总会话 ${k.conversations_total} · 未读 ${k.unread_total}`;
+      document.getElementById('kpiTodayMsg').textContent = k.messages_today;
+      document.getElementById('kpiTotalMsg').textContent = `累计消息 ${k.messages_total} 条`;
+      document.getElementById('kpiOnlineMembers').textContent = k.online_members_count;
+
+      const badge = document.getElementById('navUnread');
+      if (k.unread_total > 0) {
+        badge.textContent = k.unread_total;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+
+      // 7日柱状图
+      const maxVal = Math.max(1, ...data.trend_7d.flatMap(d => [d.buyer_count, d.agent_count]));
+      document.getElementById('trendChart').innerHTML = data.trend_7d.map(d => {
+        const bh = Math.round((d.buyer_count / maxVal) * 120);
+        const ah = Math.round((d.agent_count / maxVal) * 120);
+        return `
+          <div class="bar-col">
+            <div class="bar-pair">
+              <div class="bar buyer" style="height:${Math.max(4, bh)}px" title="买家来信: ${d.buyer_count}"></div>
+              <div class="bar agent" style="height:${Math.max(4, ah)}px" title="团队回复: ${d.agent_count}"></div>
+            </div>
+            <div class="bar-day">${d.day}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('accountStatsBody').innerHTML = data.by_account.map(a => `
+        <tr>
+          <td><b>${a.nickname}</b></td>
+          <td>${a.conversation_count}</td>
+          <td>${a.message_count}</td>
+          <td><span class="tag ${a.status === 'online' ? 'tag-ok' : 'tag-err'}">${a.status === 'online' ? '在线' : '离线'}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('memberStatsBody').innerHTML = data.by_member.map(m => `
+        <tr>
+          <td>${m.avatar} <b>${m.name}</b></td>
+          <td>${m.role === 'admin' ? '管理员' : '客服'}</td>
+          <td><span class="tag ${m.online ? 'tag-ok' : 'tag-gray'}">${m.online ? '在线' : '离线'}</span></td>
+          <td>${m.claimed_count}</td>
+          <td><b>${m.reply_count}</b></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAccounts() {
+      const res = await api('/api/accounts');
+      state.accounts = res.items || [];
+      const fAcc = document.getElementById('filterAccount');
+      const curVal = fAcc.value;
+      fAcc.innerHTML = '<option value="">全部账号</option>' + state.accounts.map(a =>
+        `<option value="${a.id}" ${a.id === curVal ? 'selected' : ''}>${a.nickname}</option>`
+      ).join('');
+
+      document.getElementById('accountsTableBody').innerHTML = state.accounts.map(a => `
+        <tr>
+          <td><b>${a.nickname}</b><div style="font-size:12px;color:#8f959e">${a.remark || ''}</div></td>
+          <td><span class="tag ${a.status === 'online' ? 'tag-ok' : 'tag-err'}">${a.status === 'online' ? '在线同步' : '离线'}</span></td>
+          <td style="color:#646a73">${a.last_heartbeat || '-'}</td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">删除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function setReadFilter(mode) {
+      state.readFilter = mode;
+      document.getElementById('pill-all').classList.toggle('active', mode === 'all');
+      document.getElementById('pill-unread').classList.toggle('active', mode === 'unread');
+      loadConversations();
+    }
+
+    async function markAllRead() {
+      await api('/api/conversations/mark-all-read', { method: 'POST' });
+      showToast('已全部标为已读');
+      loadConversations();
+      loadStats();
+    }
+
+    async function toggleConvUnread(id, unread) {
+      await api(`/api/conversations/${id}/read-state`, { method: 'POST', body: { unread } });
+      showToast(unread ? '已标为未读' : '已标为已读');
+      loadConversations();
+      loadStats();
+    }
+
+    function setSyncing(on) {
+      const el = document.getElementById('syncBanner');
+      if (!el) return;
+      clearTimeout(state.syncHideTimer);
+      if (on) {
+        el.classList.add('show');
+        state.syncHideTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      } else {
+        el.classList.remove('show');
+      }
+    }
+
+    async function loadConversations() {
+      const st = document.getElementById('filterStatus').value;
+      const acc = document.getElementById('filterAccount').value;
+      const qs = [];
+      if (acc) qs.push(`account_id=${encodeURIComponent(acc)}`);
+      if (st === 'unclaimed') qs.push('status=unclaimed');
+      if (st === 'mine') qs.push(`claimed_by=${encodeURIComponent(state.memberId)}`);
+      if (state.readFilter === 'unread') qs.push('unread_only=true');
+      const res = await api(`/api/conversations${qs.length ? '?' + qs.join('&') : ''}`);
+      state.conversations = res.items || [];
+      renderConvList();
+    }
+
+    function renderConvList() {
+      const listEl = document.getElementById('convList');
+      const prevScroll = listEl.scrollTop;
+      const kw = (document.getElementById('convSearch')?.value || '').trim().toLowerCase();
+      const filtered = kw
+        ? state.conversations.filter(c =>
+            (c.buyer_name || '').toLowerCase().includes(kw) ||
+            (c.item_title || '').toLowerCase().includes(kw) ||
+            (c.last_message || '').toLowerCase().includes(kw)
+          )
+        : state.conversations;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center;color:#8f959e;padding:40px 12px;font-size:13px">${state.readFilter === 'unread' ? '太棒了，当前没有未读消息' : '暂无匹配会话'}</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(c => {
+        const claimTag = !c.claimed_by
+          ? '<span class="tag tag-err">待认领</span>'
+          : (c.claimed_by === state.memberId
+            ? '<span class="tag tag-ok">我跟进</span>'
+            : `<span class="tag tag-gray">${c.claimed_by_name}</span>`);
+        const avatarHtml = c.buyer_avatar
+          ? `<img src="${c.buyer_avatar}" referrerpolicy="no-referrer" onerror="this.remove()" />`
+          : (c.buyer_name || '买').slice(0, 1);
+        const thumbHtml = c.item_image
+          ? `<img class="conv-thumb" src="${c.item_image}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />`
+          : '';
+        return `
+          <div class="conv-item ${c.id === state.activeConvId ? 'active' : ''}" onclick="openConversation('${c.id}', true, true, true)">
+            <div class="conv-avatar">${avatarHtml}</div>
+            <div class="conv-main">
+              <div class="conv-top">
+                <span class="conv-name">${c.buyer_name}</span>
+                ${claimTag}
+              </div>
+              <div class="conv-msg">${c.last_message}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                <span style="font-size:11px;color:#9aa1ad">${c.account_nickname || ''}${c.item_price ? ' · ¥' + c.item_price : ''}</span>
+                ${c.unread_count > 0 ? `<span class="nav-badge">${c.unread_count}</span>` : ''}
+              </div>
+            </div>
+            ${thumbHtml}
+          </div>
+        `;
+      }).join('');
+      // 保持列表滚动位置，彻底杜绝乱跳
+      listEl.scrollTop = prevScroll;
+    }
+
+    async function openConversation(convId, clearUnread = true, requestSync = false, forceScrollBottom = false) {
+      const switched = state.activeConvId !== convId;
+      state.activeConvId = convId;
+      if (requestSync) setSyncing(true);
+      const res = await api(`/api/conversations/${convId}/messages?clear_unread=${clearUnread}&request_sync=${requestSync}`);
+      const prevCount = state.messages.length;
+      state.activeConv = res.conversation;
+      state.messages = res.messages || [];
+      renderActiveChat(switched || forceScrollBottom || state.messages.length > prevCount);
+      loadConversations();
+      loadStats();
+    }
+
+    function onComposerKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendReply();
+      }
+    }
+
+    function insertEmoji(ch) {
+      const input = document.getElementById('replyInput');
+      if (!input) return;
+      input.value = (input.value || '') + ch;
+      input.focus();
+    }
+
+    function renderActiveChat(shouldScrollBottom = false) {
+      const c = state.activeConv;
+      if (!c) return;
+      const lockedByOther = c.claimed_by && c.claimed_by !== state.memberId;
+
+      document.getElementById('chatHeader').innerHTML = `
+        <div class="chat-top-row">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span style="font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.buyer_name}</span>
+            <span class="tag tag-warn">${c.account_nickname || ''}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-ghost btn-sm" onclick="openConversation('${c.id}', false, true, false)" title="重新从闲鱼同步历史">同步历史</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleConvUnread('${c.id}', true)">标为未读</button>
+            ${!c.claimed_by ? `<button class="btn btn-primary btn-sm" onclick="claimConv('${c.id}')">抢单认领</button>` : ''}
+            ${c.claimed_by === state.memberId ? `
+              <button class="btn btn-ghost btn-sm" onclick="transferConv('${c.id}')">转交</button>
+              <button class="btn btn-ghost btn-sm" onclick="releaseConv('${c.id}')">释放</button>
+            ` : ''}
+          </div>
+        </div>
+        ${(c.item_title || c.item_price || c.item_image) ? `
+          <div class="chat-item-card">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <div class="item-thumb" style="overflow:hidden">${c.item_image ? `<img src="${c.item_image}" referrerpolicy="no-referrer" onerror="this.remove()" />` : '闲'}</div>
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:600;color:#1f2329;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.item_title || '闲鱼商品咨询'}</div>
+                <div style="font-size:11px;color:#8f959e;margin-top:2px">来自 ${c.account_nickname || '闲鱼账号'}</div>
+              </div>
+            </div>
+            ${c.item_price ? `<div class="item-price-pill">¥${c.item_price}</div>` : ''}
+          </div>
+        ` : ''}
+      `;
+
+      const body = document.getElementById('chatBody');
+      const wasNearBottom = (body.scrollHeight - body.scrollTop - body.clientHeight) < 80;
+      const prevTop = body.scrollTop;
+
+      body.innerHTML = state.messages.map(m => {
+        if (m.sender_type === 'system') {
+          return `<div class="msg-row system"><span class="tag tag-gray">${m.content}</span></div>`;
+        }
+        const avatarChar = (m.sender_name || (m.sender_type === 'agent' ? '我' : '买')).slice(0, 1);
+        const avatarUrl = m.sender_type === 'agent' ? (c.account_avatar || '') : (c.buyer_avatar || '');
+        const avatarInner = avatarUrl
+          ? `<img src="${avatarUrl}" referrerpolicy="no-referrer" onerror="this.remove()" />`
+          : avatarChar;
+        const readHtml = m.sender_type === 'agent' && m.read_status
+          ? `<span class="read-tag ${m.read_status === '已读' ? 'read' : 'unread'}">${m.read_status}</span>`
+          : '';
+        return `
+          <div class="msg-row ${m.sender_type}">
+            <div class="msg-avatar">${avatarInner}</div>
+            <div class="msg-col">
+              <div class="bubble-meta">${m.sender_name}</div>
+              <div class="bubble ${m.sender_type}">${m.content.replace(/\n/g, '<br>')}</div>
+              <div class="bubble-foot">
+                <span>${m.created_at.slice(11, 16)}</span>
+                ${readHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (shouldScrollBottom || wasNearBottom) {
+        body.scrollTop = body.scrollHeight;
+      } else {
+        body.scrollTop = prevTop;
+      }
+
+      const box = document.getElementById('chatInputBox');
+      if (lockedByOther) {
+        box.innerHTML = `<div style="text-align:center;color:#86909c;font-size:13px;padding:18px 0">该会话正由【${c.claimed_by_name}】跟进中，已锁定防重复回复</div>`;
+      } else if (!document.getElementById('replyInput')) {
+        box.innerHTML = `
+          <div class="composer-tools">
+            <span class="emoji-btn" onclick="insertEmoji('😊')" title="微笑">😊</span>
+            <span class="emoji-btn" onclick="insertEmoji('👌')" title="OK">👌</span>
+            <span class="emoji-btn" onclick="insertEmoji('🙏')" title="感谢">🙏</span>
+            <span class="emoji-btn" onclick="insertEmoji('👍')" title="赞">👍</span>
+          </div>
+          <textarea id="replyInput" class="composer-textarea" placeholder="请输入消息，按 Enter 键发送，Shift+Enter 换行" onkeydown="onComposerKeydown(event)"></textarea>
+          <div class="composer-foot">
+            <span class="composer-tip">未认领时发送将自动抢单认领</span>
+            <button class="xy-send-btn" onclick="sendReply()">发送</button>
+          </div>
+        `;
+      }
+    }
+
+    async function claimConv(id) {
+      try {
+        await api(`/api/conversations/${id}/claim`, { method: 'POST', body: { member_id: state.memberId } });
+        showToast('认领成功');
+        openConversation(id, false);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function releaseConv(id) {
+      try {
+        await api(`/api/conversations/${id}/release`, { method: 'POST', body: { member_id: state.memberId } });
+        showToast('已释放回待认领池');
+        openConversation(id, false);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function transferConv(id) {
+      const others = state.members.filter(m => m.id !== state.memberId);
+      if (!others.length) return showToast('没有其他成员可转交');
+      const names = others.map((m, i) => `${i + 1}. ${m.name}`).join('\n');
+      const idx = prompt(`输入要转交的成员序号：\n${names}`, '1');
+      const target = others[Number(idx) - 1];
+      if (!target) return;
+      try {
+        await api(`/api/conversations/${id}/transfer`, {
+          method: 'POST',
+          body: { from_member_id: state.memberId, to_member_id: target.id }
+        });
+        showToast(`已转交给 ${target.name}`);
+        openConversation(id, false);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function sendReply() {
+      const input = document.getElementById('replyInput');
+      if (!input || !state.activeConvId) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      try {
+        await api(`/api/conversations/${state.activeConvId}/reply`, {
+          method: 'POST',
+          body: { member_id: state.memberId, content: text }
+        });
+        openConversation(state.activeConvId, false);
+      } catch (e) {
+        input.value = text;
+        showToast(e.message);
+      }
+    }
+
+    async function loadQuickReplies() {
+      const res = await api('/api/quick-replies');
+      state.quickReplies = res.items || [];
+      document.getElementById('chatQrList').innerHTML = state.quickReplies.map((q, idx) => `
+        <div class="qr-card" onclick="fillReplyByIndex(${idx})">
+          <b>${q.title}</b>
+          <div>${q.content}</div>
+        </div>
+      `).join('');
+      document.getElementById('qrTableBody').innerHTML = state.quickReplies.map(q => `
+        <tr>
+          <td><b>${q.title}</b></td>
+          <td>${q.content}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteQuickReply(${q.id})">删除</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function fillReplyByIndex(idx) {
+      const item = state.quickReplies[idx];
+      const input = document.getElementById('replyInput');
+      if (item && input) { input.value = item.content; input.focus(); }
+    }
+
+    async function addAccount() {
+      const nickname = document.getElementById('accName').value.trim();
+      if (!nickname) return showToast('请输入账号名称');
+      await api('/api/accounts', {
+        method: 'POST',
+        body: {
+          nickname,
+          channel_type: 'desktop_sync',
+          remark: document.getElementById('accRemark').value.trim()
+        }
+      });
+      document.getElementById('accName').value = '';
+      document.getElementById('accRemark').value = '';
+      showToast('账号添加成功');
+      loadAccounts();
+      loadStats();
+    }
+
+    async function deleteAccount(id) {
+      if (!confirm('确认删除该账号及其会话？')) return;
+      await api(`/api/accounts/${id}`, { method: 'DELETE' });
+      loadAccounts();
+      loadStats();
+    }
+
+    async function addMember() {
+      const name = document.getElementById('newMemberName').value.trim();
+      if (!name) return showToast('请输入成员昵称');
+      await api('/api/members', {
+        method: 'POST',
+        body: { name, avatar: document.getElementById('newMemberAvatar').value || '👤' }
+      });
+      document.getElementById('newMemberName').value = '';
+      showToast('已添加团队成员');
+      loadMembers();
+      loadStats();
+    }
+
+    async function addQuickReply() {
+      const title = document.getElementById('newQrTitle').value.trim();
+      const content = document.getElementById('newQrContent').value.trim();
+      if (!title || !content) return showToast('请填写标题和内容');
+      await api('/api/quick-replies', { method: 'POST', body: { title, content } });
+      document.getElementById('newQrTitle').value = '';
+      document.getElementById('newQrContent').value = '';
+      loadQuickReplies();
+    }
+
+    async function deleteQuickReply(id) {
+      await api(`/api/quick-replies/${id}`, { method: 'DELETE' });
+      loadQuickReplies();
+    }
+
+    async function bootstrap() {
+      await loadMembers();
+      await loadAccounts();
+      await loadStats();
+      await loadQuickReplies();
+      connectWS();
+    }
+    bootstrap();
+  </script>
+</body>
+</html>

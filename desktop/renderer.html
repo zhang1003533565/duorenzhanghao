@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>闲鱼多开工作台 · Xianyu-Hub Desktop</title>
+  <style>
+    :root {
+      --bg: #14171f;
+      --panel: #1d222d;
+      --border: #2c3342;
+      --brand: #ffda00;
+      --text: #eef1f6;
+      --muted: #8f98a8;
+      --danger: #f54a45;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* 左侧统一导航栏 */
+    .sidebar {
+      width: 210px;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .brand {
+      padding: 16px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--brand); color: #111;
+      font-weight: 800; display: grid; place-items: center; font-size: 15px;
+    }
+    .brand-name { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .nav-section {
+      padding: 12px 10px 4px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+    .nav-group { padding: 4px 8px; }
+    .slot-list { flex: 1; overflow-y: auto; padding: 4px 8px; }
+
+    .nav-item {
+      padding: 10px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #c9d1df;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--panel); color: #fff; }
+    .nav-item.active {
+      background: #272e3d;
+      border-color: var(--brand);
+      color: #fff;
+      font-weight: 600;
+    }
+    .nav-item.hub-item.active {
+      background: var(--brand);
+      color: #111;
+      border-color: var(--brand);
+    }
+    .slot-del {
+      font-size: 12px; color: var(--muted); padding: 2px 5px; border-radius: 4px;
+    }
+    .slot-del:hover { background: rgba(245,74,69,0.2); color: var(--danger); }
+
+    .sidebar-foot {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none; border-radius: 7px; padding: 7px 11px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-brand { background: var(--brand); color: #111; }
+    .btn-ghost { background: #262c3a; color: var(--text); }
+    .btn-ghost:hover { background: #323a4c; }
+    .btn-danger { background: rgba(245,74,69,0.18); color: #ff7875; }
+
+    /* 主视图区 */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-width: 0;
+      height: 100vh;
+    }
+    .main-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #fff;
+    }
+    .toolbar {
+      height: 44px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .slot-badge {
+      font-size: 12px; color: var(--brand); background: rgba(255,218,0,0.12);
+      padding: 3px 10px; border-radius: 12px; font-weight: 600;
+    }
+    .view-stack {
+      flex: 1;
+      position: relative;
+      background: #f4f6f9;
+    }
+    .view-stack webview,
+    .view-stack iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .view-stack webview.active {
+      display: flex;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+    .view-stack iframe.active {
+      display: block;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    /* 右侧轻量快捷话术条（默认可折叠，不套娃） */
+    .qr-drawer {
+      width: 260px;
+      background: #1a1f29;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .qr-drawer.hidden { display: none; }
+    .qr-head {
+      height: 44px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .qr-body { flex: 1; overflow-y: auto; padding: 10px; }
+    .qr-card {
+      background: #242a38;
+      border: 1px solid #30384a;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .qr-card:hover { border-color: var(--brand); background: #2b3344; }
+    .qr-title { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+    .qr-text { font-size: 12px; color: #d0d7e3; line-height: 1.45; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #111; color: #fff; padding: 8px 16px; border-radius: 8px;
+      font-size: 12px; display: none; z-index: 999; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">闲</div>
+      <div>
+        <div class="brand-name">Xianyu-Hub</div>
+        <div class="brand-sub">多号扫码 + 协同中枢</div>
+      </div>
+    </div>
+
+    <div class="nav-section">系统后台</div>
+    <div class="nav-group">
+      <div class="nav-item hub-item" id="navHub" onclick="selectHub()">
+        <span>📊 数据看板与协同台</span>
+      </div>
+    </div>
+
+    <div class="nav-section">闲鱼多开账号（独立隔离）</div>
+    <div class="slot-list" id="slotList"></div>
+
+    <div class="sidebar-foot">
+      <button class="btn btn-brand" onclick="addSlot()">+ 新增闲鱼账号窗口</button>
+      <button class="btn btn-ghost" onclick="toggleQrDrawer()">展开/收起快捷话术</button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <section class="main-pane">
+      <!-- 闲鱼工具栏 -->
+      <div class="toolbar" id="xyToolbar">
+        <div class="tool-group">
+          <button class="btn btn-ghost" onclick="navBack()">←</button>
+          <button class="btn btn-ghost" onclick="navReload()">刷新</button>
+          <button class="btn btn-ghost" onclick="goUrl('https://www.goofish.com/')">闲鱼首页</button>
+          <button class="btn btn-brand" onclick="goUrl('https://www.goofish.com/im')">消息中心</button>
+          <button class="btn btn-ghost" id="syncToggleBtn" onclick="toggleAutoSync()">🟢 自动同步中</button>
+        </div>
+        <div class="tool-group">
+          <span class="slot-badge" id="activeSlotBadge">未选择</span>
+          <button class="btn btn-danger" onclick="resetCurrentLogin()">清空此号登录态</button>
+        </div>
+      </div>
+
+      <!-- 后台工具栏 -->
+      <div class="toolbar" id="hubToolbar" style="display:none">
+        <div class="tool-group">
+          <span class="slot-badge">Xianyu-Hub 全功能管理后台</span>
+        </div>
+        <div class="tool-group">
+          <button class="btn btn-ghost" onclick="reloadHub()">刷新后台</button>
+          <button class="btn btn-ghost" onclick="editHubUrl()">修改后端地址</button>
+        </div>
+      </div>
+
+      <div class="view-stack" id="viewStack">
+        <iframe id="hubFrame" src="about:blank"></iframe>
+      </div>
+    </section>
+
+    <aside class="qr-drawer hidden" id="qrDrawer">
+      <div class="qr-head">
+        <span>⚡ 快捷话术（点击复制）</span>
+        <button class="btn btn-ghost" style="padding:3px 7px" onclick="loadQuickReplies()">刷新</button>
+      </div>
+      <div class="qr-body" id="qrBody">
+        <div style="font-size:12px;color:#8f98a8;text-align:center;margin-top:30px">加载中...</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let config = { hubUrl: 'http://127.0.0.1:8000', slots: [] }
+    let activeMode = 'slot' // 'slot' | 'hub'
+    let activeSlotId = null
+    let quickReplies = []
+    let autoSyncEnabled = true
+    let syncTimer = null
+    let bridgeWs = null
+    const seenFingerprints = new Map()
+    const slotLoginStatus = new Map() // slotId -> 'online' | 'offline'
+    const lastDemandSyncAt = new Map() // key: `${accountId}::${buyerName}` -> timestamp
+
+    // 纯只读 DOM 解析脚本：检测真实登录状态 + 由时间节点反推左侧会话列表 + 扫描右侧历史气泡
+    const READONLY_SCAN_JS = `(() => {
+      try {
+        const bodyText = document.body ? (document.body.innerText || '') : '';
+        const hasLoginModal = bodyText.includes('手机扫码安全登录') || bodyText.includes('短信登录');
+        let hasTopLoginBtn = false;
+        for (const el of document.querySelectorAll('a, button, span, div')) {
+          if (el.children.length > 0) continue;
+          const t = (el.innerText || '').trim();
+          if (t === '登录') {
+            const r = el.getBoundingClientRect();
+            if (r.top >= 0 && r.top <= 90 && r.right >= window.innerWidth - 360) {
+              hasTopLoginBtn = true;
+              break;
+            }
+          }
+        }
+        const loggedIn = !hasLoginModal && !hasTopLoginBtn && bodyText.length > 20;
+        if (!loggedIn || !location.href.includes('/im')) {
+          return { loggedIn, onIm: location.href.includes('/im'), items: [], activeChat: null };
+        }
+
+        const timeRe = /^(刚刚|\\d+分钟前|\\d+小时前|\\d+天前|昨天|前天|\\d{1,2}-\\d{1,2}|\\d{1,2}:\\d{2}|\\d{4}-\\d{1,2}-\\d{1,2})$/;
+        const ignoreNames = new Set(['通知消息', '闲小蜜', '系统消息', '活动消息', '消息', '全部', '未读']);
+        const statusTags = /^(等待买家收货|交易关闭|交易成功|卖家发送站外信息|等待付款|已付款|交易取消|退款成功|有新交易评价|待发货|已发货)$/;
+        const seen = new Set();
+        const items = [];
+
+        // 由时间叶子节点向上反推所在会话行（不依赖写死的 left 坐标或混淆 class 名）
+        const leafNodes = document.querySelectorAll('div, span, p');
+        for (const leaf of leafNodes) {
+          if (leaf.children.length > 0) continue;
+          const t = (leaf.innerText || '').trim();
+          if (!timeRe.test(t)) continue;
+
+          // 向上最多找 6 层，定位整个会话行卡片（高度在 44~135px、宽度在 160~560px）
+          let row = leaf.parentElement;
+          let matchedRow = null;
+          for (let step = 0; step < 6 && row && row !== document.body; step++) {
+            const r = row.getBoundingClientRect();
+            if (r.height >= 44 && r.height <= 135 && r.width >= 160 && r.width <= 560) {
+              const lines = (row.innerText || '').split('\\n').map(s => s.trim()).filter(Boolean);
+              if (lines.length >= 2 && lines.length <= 8) {
+                matchedRow = { el: row, rect: r, lines };
+              }
+            }
+            row = row.parentElement;
+          }
+          if (!matchedRow) continue;
+
+          const cleanLines = matchedRow.lines.filter(l => !timeRe.test(l) && !statusTags.test(l) && !/^\\d+$/.test(l));
+          if (cleanLines.length < 2) continue;
+          const buyer = cleanLines[0].replace(/\\s+(等待买家收货|交易关闭|交易成功|卖家发送站外信息|等待付款|已付款|有新交易评价).*$/, '').trim();
+          if (!buyer || buyer.length > 36 || ignoreNames.has(buyer) || seen.has(buyer)) continue;
+          const snippet = cleanLines[1];
+          // 提取该会话行里的真实图片：最左侧圆图=买家头像，最右侧方图=商品缩略图
+          const rowImgs = Array.from(matchedRow.el.querySelectorAll('img'))
+            .map(img => ({ src: img.currentSrc || img.src || '', r: img.getBoundingClientRect() }))
+            .filter(x => x.src && !x.src.startsWith('data:image/svg') && x.r.width >= 20 && x.r.height >= 20)
+            .sort((a, b) => a.r.left - b.r.left);
+          const buyerAvatar = rowImgs.length > 0 ? rowImgs[0].src : '';
+          const itemImage = rowImgs.length > 1 ? rowImgs[rowImgs.length - 1].src : '';
+          seen.add(buyer);
+          items.push({ buyer_name: buyer, buyer_avatar: buyerAvatar, item_image: itemImage, content: snippet, time_text: t, rowRight: matchedRow.rect.right });
+          if (items.length >= 25) break;
+        }
+
+        // 扫描右侧当前打开的聊天窗口历史消息（先定位输入框正上方的滚动聊天容器，物理隔离商品卡片与悬浮按钮）
+        let activeChat = null;
+        const paneLeft = items.length > 0 ? Math.max(360, items[0].rowRight - 10) : Math.round(window.innerWidth * 0.35);
+
+        // 获取当前登录自己的昵称与头像（顶部导航栏）
+        let selfNick = '';
+        let selfAvatar = '';
+        for (const img of document.querySelectorAll('img')) {
+          const r = img.getBoundingClientRect();
+          if (r.top >= 0 && r.top <= 75 && r.left > window.innerWidth * 0.55 && r.width >= 18 && r.width <= 52) {
+            selfAvatar = img.currentSrc || img.src || '';
+            break;
+          }
+        }
+        for (const el of document.querySelectorAll('div, span')) {
+          if (el.children.length > 0) continue;
+          const r = el.getBoundingClientRect();
+          if (r.top >= 0 && r.top <= 75 && r.left > window.innerWidth * 0.55 && r.right < window.innerWidth - 60) {
+            const t = (el.innerText || '').trim();
+            if (t && t.length >= 2 && t.length <= 24 && t !== '订单' && t !== '登录') {
+              selfNick = t;
+              break;
+            }
+          }
+        }
+
+        // 1. 提取当前聊天对象昵称（右侧顶部 header）
+        let activeBuyer = '';
+        for (const el of document.querySelectorAll('div, span, h1, h2, h3')) {
+          if (el.children.length > 0) continue;
+          const r = el.getBoundingClientRect();
+          if (r.left >= paneLeft && r.top >= 70 && r.top <= 165 && r.height >= 16 && r.height <= 44) {
+            const t = (el.innerText || '').trim();
+            if (t && t.length >= 1 && t.length <= 32 && !ignoreNames.has(t) && !/^¥/.test(t) && !/^\\(.*\\)$/.test(t) && t !== '闲鱼号') {
+              activeBuyer = t;
+              break;
+            }
+          }
+        }
+
+        // 2. 定位右侧输入框及其正上方的真实聊天滚动容器
+        let inputTop = window.innerHeight - 130;
+        const inputEl = Array.from(document.querySelectorAll('textarea, [contenteditable="true"]')).find(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= paneLeft && r.width > 120 && r.height > 15;
+        });
+        if (inputEl) inputTop = inputEl.getBoundingClientRect().top;
+
+        let chatBox = null;
+        let bestArea = 0;
+        for (const el of document.querySelectorAll('div')) {
+          const r = el.getBoundingClientRect();
+          if (r.left < paneLeft - 20 || r.width < 260 || r.height < 140) continue;
+          if (r.top < 150 || r.bottom > inputTop + 60) continue;
+          const cs = getComputedStyle(el);
+          if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') {
+            const area = r.width * r.height;
+            if (area > bestArea) {
+              bestArea = area;
+              chatBox = el;
+            }
+          }
+        }
+
+        // 3. 仅提取位于聊天滚动容器上方的商品价格（如 ¥27.00 / 29.90）
+        let itemPrice = '';
+        let itemTitle = '';
+        const cardBottom = chatBox ? chatBox.getBoundingClientRect().top : 240;
+        for (const el of document.querySelectorAll('div, span')) {
+          if (el.children.length > 0) continue;
+          const r = el.getBoundingClientRect();
+          if (r.left >= paneLeft && r.top >= 120 && r.bottom <= cardBottom + 10) {
+            const t = (el.innerText || '').trim();
+            const pm = t.match(/¥\\s*(\\d+(?:\\.\\d+)?)/);
+            if (pm && !itemPrice) itemPrice = pm[1];
+            else if (
+              t.length >= 4 && t.length <= 40 && !itemTitle &&
+              t !== activeBuyer && !/^\\(.*\\)$/.test(t) &&
+              !/^(闲鱼号|直接买|立即购买|去付款|含运费|回顶部)/.test(t) &&
+              !/^\\d+(?:\\.\\d+)?$/.test(t)
+            ) {
+              itemTitle = t;
+            }
+          }
+        }
+
+        // 4. 只在 chatBox 内部提取带背景色的真实聊天气泡
+        if (activeBuyer && chatBox) {
+          const boxRect = chatBox.getBoundingClientRect();
+          const boxMid = (boxRect.left + boxRect.right) / 2;
+          const rawBubbles = [];
+          const pickedNodes = [];
+
+          const statusNodes = Array.from(chatBox.querySelectorAll('div, span')).filter(n => {
+            if (n.children.length > 0) return false;
+            const t = (n.innerText || '').trim();
+            return t === '已读' || t === '未读';
+          }).map(n => ({ text: (n.innerText || '').trim(), r: n.getBoundingClientRect() }));
+
+          for (const el of chatBox.querySelectorAll('div, span, p')) {
+            const r = el.getBoundingClientRect();
+            if (r.width < 16 || r.height < 22 || r.width > boxRect.width * 0.78 || r.height > 360) continue;
+            const cs = getComputedStyle(el);
+            const bg = cs.backgroundColor;
+            // 真实聊天气泡有非透明背景色（我方黄色 / 对方浅灰或白色）
+            if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') continue;
+            const txt = (el.innerText || '').trim();
+            if (!txt || txt.length > 800) continue;
+            if (
+              txt === activeBuyer || txt === selfNick ||
+              txt.includes('闲鱼严打色情和欺诈引流') || txt.includes('了解更多交易安全指南') ||
+              timeRe.test(txt) || /^\\d{4}-\\d{2}-\\d{2}/.test(txt) ||
+              /^\\d{1,2}-\\d{1,2}\\s+\\d{1,2}:\\d{2}$/.test(txt) ||
+              /^(已读|未读|回顶部)$/.test(txt)
+            ) continue;
+            // 避免父子嵌套重复抓取
+            if (pickedNodes.some(p => p.contains(el) || el.contains(p))) continue;
+            pickedNodes.push(el);
+            const center = (r.left + r.right) / 2;
+            const isAgent = center > boxMid;
+            let readStatus = '';
+            if (isAgent) {
+              const near = statusNodes.find(s => s.r.top >= r.bottom - 6 && s.r.top <= r.bottom + 34 && Math.abs(s.r.right - r.right) < 120);
+              if (near) readStatus = near.text;
+            }
+            rawBubbles.push({
+              top: r.top,
+              sender_type: isAgent ? 'agent' : 'buyer',
+              content: txt,
+              read_status: readStatus
+            });
+          }
+
+          rawBubbles.sort((a, b) => a.top - b.top);
+          if (rawBubbles.length > 0) {
+            activeChat = {
+              buyer_name: activeBuyer,
+              item_title: itemTitle,
+              item_price: itemPrice,
+              messages: rawBubbles.slice(-60).map(b => ({
+                sender_type: b.sender_type,
+                sender_name: b.sender_type === 'buyer' ? activeBuyer : (selfNick || '我方'),
+                content: b.content,
+                read_status: b.read_status || ''
+              }))
+            };
+          }
+        }
+
+        return { loggedIn: true, onIm: true, selfAvatar, items, activeChat };
+      } catch (e) {
+        return { loggedIn: false, onIm: false, selfAvatar: '', items: [], activeChat: null, error: String(e) };
+      }
+    })()`
+
+    function showToast(msg) {
+      const el = document.getElementById('toast')
+      el.textContent = msg
+      el.style.display = 'block'
+      clearTimeout(el._t)
+      el._t = setTimeout(() => { el.style.display = 'none' }, 2000)
+    }
+
+    function getActiveWebview() {
+      if (activeMode !== 'slot' || !activeSlotId) return null
+      return document.getElementById(`wv_${activeSlotId}`)
+    }
+
+    function renderNav() {
+      document.getElementById('navHub').classList.toggle('active', activeMode === 'hub')
+      const list = document.getElementById('slotList')
+      list.innerHTML = config.slots.map(s => {
+        const isOnline = slotLoginStatus.get(s.id) === 'online'
+        return `
+        <div class="nav-item ${activeMode === 'slot' && s.id === activeSlotId ? 'active' : ''}" onclick="selectSlot('${s.id}')">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${isOnline ? '#00b42a' : '#646a73'};flex-shrink:0"></span>
+            <span>${s.name}</span>
+          </span>
+          ${config.slots.length > 1 ? `<span class="slot-del" onclick="event.stopPropagation(); removeSlot('${s.id}')">✕</span>` : ''}
+        </div>
+      `}).join('')
+
+      const cur = config.slots.find(s => s.id === activeSlotId)
+      document.getElementById('activeSlotBadge').textContent = cur ? `${cur.name} · 独立会话` : '未选择'
+      document.getElementById('xyToolbar').style.display = activeMode === 'slot' ? 'flex' : 'none'
+      document.getElementById('hubToolbar').style.display = activeMode === 'hub' ? 'flex' : 'none'
+    }
+
+    function ensureWebview(slot) {
+      let wv = document.getElementById(`wv_${slot.id}`)
+      if (!wv) {
+        wv = document.createElement('webview')
+        wv.id = `wv_${slot.id}`
+        wv.setAttribute('partition', slot.partition)
+        wv.setAttribute('allowpopups', 'true')
+        wv.src = slot.url || 'https://www.goofish.com/im'
+        // 页面加载完成后自动触发同步，无需人工点击
+        wv.addEventListener('did-finish-load', () => {
+          setTimeout(() => { if (autoSyncEnabled) syncSlot(slot) }, 1800)
+        })
+        document.getElementById('viewStack').appendChild(wv)
+      }
+      return wv
+    }
+
+    function selectHub() {
+      activeMode = 'hub'
+      document.querySelectorAll('#viewStack webview').forEach(el => el.classList.remove('active'))
+      const frame = document.getElementById('hubFrame')
+      if (frame.src === 'about:blank') frame.src = config.hubUrl
+      frame.classList.add('active')
+      renderNav()
+    }
+
+    function selectSlot(id) {
+      const slot = config.slots.find(s => s.id === id)
+      if (!slot) return
+      activeMode = 'slot'
+      activeSlotId = id
+      ensureWebview(slot)
+      document.getElementById('hubFrame').classList.remove('active')
+      document.querySelectorAll('#viewStack webview').forEach(el => {
+        el.classList.toggle('active', el.id === `wv_${id}`)
+      })
+      renderNav()
+    }
+
+    async function addSlot() {
+      const name = prompt('请输入新窗口的闲鱼账号备注名：', `闲鱼${config.slots.length + 1}号`)
+      if (!name || !name.trim()) return
+      const id = `slot_${Date.now()}`
+      let accountId = 'acc_01'
+      try {
+        const res = await fetch(`${config.hubUrl}/api/accounts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nickname: name.trim(),
+            channel_type: 'desktop_sync',
+            remark: '桌面端独立窗口只读同步'
+          })
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (data.item && data.item.id) accountId = data.item.id
+        }
+      } catch (_) {}
+      config.slots.push({
+        id,
+        accountId,
+        name: name.trim(),
+        partition: `persist:xy_${id}`,
+        url: 'https://www.goofish.com/im'
+      })
+      await window.desktopAPI.saveConfig(config)
+      selectSlot(id)
+      showToast('已创建独立窗口并关联后端账号')
+    }
+
+    async function removeSlot(id) {
+      const slot = config.slots.find(s => s.id === id)
+      if (!slot || !confirm(`确定移除窗口【${slot.name}】吗？`)) return
+      config.slots = config.slots.filter(s => s.id !== id)
+      const wv = document.getElementById(`wv_${id}`)
+      if (wv) wv.remove()
+      await window.desktopAPI.saveConfig(config)
+      if (activeSlotId === id && config.slots.length > 0) selectSlot(config.slots[0].id)
+      else renderNav()
+    }
+
+    function navBack() { const wv = getActiveWebview(); if (wv && wv.canGoBack()) wv.goBack() }
+    function navReload() { const wv = getActiveWebview(); if (wv) wv.reload() }
+    function goUrl(url) { const wv = getActiveWebview(); if (wv) wv.loadURL(url) }
+
+    async function resetCurrentLogin() {
+      const cur = config.slots.find(s => s.id === activeSlotId)
+      if (!cur || !confirm(`确定清空【${cur.name}】的 Cookie 与缓存并重新扫码登录吗？`)) return
+      await window.desktopAPI.clearPartition(cur.partition)
+      const wv = getActiveWebview()
+      if (wv) wv.loadURL('https://www.goofish.com/')
+    }
+
+    function reloadHub() { document.getElementById('hubFrame').src = config.hubUrl }
+
+    async function editHubUrl() {
+      const next = prompt('请输入 Xianyu-Hub 后端地址：', config.hubUrl)
+      if (!next || !next.trim()) return
+      config.hubUrl = next.trim().replace(/\/+$/, '')
+      await window.desktopAPI.saveConfig(config)
+      reloadHub()
+      loadQuickReplies()
+    }
+
+    function toggleQrDrawer() {
+      const el = document.getElementById('qrDrawer')
+      el.classList.toggle('hidden')
+      if (!el.classList.contains('hidden')) loadQuickReplies()
+    }
+
+    async function loadQuickReplies() {
+      const body = document.getElementById('qrBody')
+      try {
+        const res = await fetch(`${config.hubUrl}/api/quick-replies`)
+        const data = await res.json()
+        quickReplies = data.items || []
+        body.innerHTML = quickReplies.map((q, idx) => `
+          <div class="qr-card" onclick="copyQr(${idx})">
+            <div class="qr-title">${q.title}</div>
+            <div class="qr-text">${q.content}</div>
+          </div>
+        `).join('') || '<div style="font-size:12px;color:#8f98a8;text-align:center;margin-top:20px">暂无话术</div>'
+      } catch (_) {
+        body.innerHTML = '<div style="font-size:12px;color:#ff7875;text-align:center;margin-top:20px">连接后端失败，请检查后端是否启动</div>'
+      }
+    }
+
+    function copyQr(idx) {
+      const item = quickReplies[idx]
+      if (!item) return
+      navigator.clipboard.writeText(item.content).then(() => showToast(`已复制【${item.title}】，直接 Cmd+V 发送`))
+    }
+
+    function toggleAutoSync() {
+      autoSyncEnabled = !autoSyncEnabled
+      const btn = document.getElementById('syncToggleBtn')
+      btn.textContent = autoSyncEnabled ? '🟢 自动同步中' : '⚪ 自动同步已暂停'
+      showToast(autoSyncEnabled ? '已开启闲鱼消息自动同步' : '已暂停自动同步')
+    }
+
+    async function reportSlotStatus(slot, nextStatus) {
+      const prev = slotLoginStatus.get(slot.id)
+      if (prev === nextStatus) return
+      slotLoginStatus.set(slot.id, nextStatus)
+      renderNav()
+      const accountId = slot.accountId || (slot.id === 'slot_2' ? 'acc_02' : 'acc_01')
+      try {
+        await fetch(`${config.hubUrl}/api/accounts/${encodeURIComponent(accountId)}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status: nextStatus,
+            reason: nextStatus === 'online' ? '' : '当前窗口未登录'
+          })
+        })
+      } catch (_) {}
+    }
+
+    async function syncSlot(slot) {
+      const wv = document.getElementById(`wv_${slot.id}`)
+      if (!wv) {
+        await reportSlotStatus(slot, 'offline')
+        return 0
+      }
+      try {
+        const result = await wv.executeJavaScript(READONLY_SCAN_JS, true)
+        if (!result) return 0
+        await reportSlotStatus(slot, result.loggedIn ? 'online' : 'offline')
+        if (!result.loggedIn || !result.onIm) return 0
+        const accountId = slot.accountId || (slot.id === 'slot_2' ? 'acc_02' : 'acc_01')
+        const items = result.items || []
+        if (slot.id === activeSlotId && autoSyncEnabled) {
+          document.getElementById('syncToggleBtn').textContent = `🟢 自动同步中 (已识别 ${items.length} 会话)`
+        }
+        let pushed = 0
+        const limit = Math.min(items.length, 25)
+        for (let i = 0; i < limit; i++) {
+          const it = items[i]
+          const key = `${slot.id}::${it.buyer_name}`
+          const fp = `${it.content}|${it.time_text}|${it.buyer_avatar || ''}|${it.item_image || ''}`
+          if (seenFingerprints.get(key) === fp) continue
+          seenFingerprints.set(key, fp)
+
+          const res = await fetch(`${config.hubUrl}/api/conversations/ingest`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              account_id: accountId,
+              buyer_id: `xy_${it.buyer_name}`,
+              buyer_name: it.buyer_name,
+              buyer_avatar: it.buyer_avatar || '',
+              account_avatar: result.selfAvatar || '',
+              content: it.content,
+              item_id: `im_${slot.id}`,
+              item_title: `来自 ${slot.name}（${it.time_text}）`,
+              item_price: '',
+              item_image: it.item_image || '',
+              sort_order: i
+            })
+          })
+          if (res.ok) {
+            const payload = await res.json()
+            if (!payload.deduplicated) pushed++
+          }
+        }
+
+        // 同步右侧当前打开会话的完整历史对话气泡
+        if (result.activeChat && result.activeChat.messages && result.activeChat.messages.length > 0) {
+          const ac = result.activeChat
+          const matchedItem = items.find(x => x.buyer_name === ac.buyer_name) || {}
+          const hKey = `hist::${slot.id}::${ac.buyer_name}`
+          const hFp = `${ac.messages.length}|${ac.messages[ac.messages.length - 1].content}`
+          if (seenFingerprints.get(hKey) !== hFp) {
+            seenFingerprints.set(hKey, hFp)
+            const hRes = await fetch(`${config.hubUrl}/api/conversations/sync-history`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                account_id: accountId,
+                buyer_id: `xy_${ac.buyer_name}`,
+                buyer_name: ac.buyer_name,
+                buyer_avatar: matchedItem.buyer_avatar || '',
+                account_avatar: result.selfAvatar || '',
+                item_id: `im_${slot.id}`,
+                item_title: ac.item_title || `来自 ${slot.name}`,
+                item_price: ac.item_price || '',
+                item_image: matchedItem.item_image || '',
+                messages: ac.messages
+              })
+            })
+            if (hRes.ok) {
+              const hd = await hRes.json()
+              if (hd.inserted > 0) pushed += hd.inserted
+            }
+          }
+        }
+
+        if (pushed > 0) {
+          showToast(`已自动同步 ${slot.name} ${pushed} 条对话记录`)
+        }
+        return pushed
+      } catch (_) {
+        return 0
+      }
+    }
+
+    function buildClickBuyerScript(buyerName) {
+      const target = JSON.stringify(buyerName)
+      return `(() => {
+        try {
+          if (!location.href.includes('/im')) return false;
+          const target = ${target};
+          const timeRe = /^(刚刚|\\d+分钟前|\\d+小时前|\\d+天前|昨天|前天|\\d{1,2}-\\d{1,2}|\\d{1,2}:\\d{2}|\\d{4}-\\d{1,2}-\\d{1,2})$/;
+          for (const leaf of document.querySelectorAll('div, span, p')) {
+            if (leaf.children.length > 0) continue;
+            const t = (leaf.innerText || '').trim();
+            if (!timeRe.test(t)) continue;
+            let row = leaf.parentElement;
+            for (let step = 0; step < 6 && row && row !== document.body; step++) {
+              const r = row.getBoundingClientRect();
+              if (r.height >= 44 && r.height <= 135 && r.width >= 160 && r.width <= 560) {
+                const firstLine = ((row.innerText || '').split('\\n')[0] || '').trim();
+                if (firstLine === target || firstLine.startsWith(target + ' ') || firstLine.startsWith(target)) {
+                  row.click();
+                  return true;
+                }
+              }
+              row = row.parentElement;
+            }
+          }
+          return false;
+        } catch (e) {
+          return false;
+        }
+      })()`
+    }
+
+    async function handleOnDemandSync(accountId, buyerName) {
+      if (!buyerName) return
+      const throttleKey = `${accountId}::${buyerName}`
+      const now = Date.now()
+      if (now - (lastDemandSyncAt.get(throttleKey) || 0) < 4000) return
+      lastDemandSyncAt.set(throttleKey, now)
+
+      const slot = config.slots.find(s => (s.accountId || (s.id === 'slot_2' ? 'acc_02' : 'acc_01')) === accountId)
+      if (!slot) return
+      const wv = document.getElementById(`wv_${slot.id}`)
+      if (!wv) return
+      try {
+        const clicked = await wv.executeJavaScript(buildClickBuyerScript(buyerName), true)
+        if (clicked) {
+          // 清除历史指纹以强制把刚展开的历史气泡同步回后端
+          seenFingerprints.delete(`hist::${slot.id}::${buyerName}`)
+          setTimeout(() => { syncSlot(slot) }, 1300)
+        }
+      } catch (_) {}
+    }
+
+    function connectBridgeWS() {
+      if (bridgeWs) { try { bridgeWs.close() } catch (_) {} }
+      const wsBase = (config.hubUrl || 'http://127.0.0.1:8000').replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
+      const ws = new WebSocket(`${wsBase}/ws/desktop_bridge`)
+      bridgeWs = ws
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data)
+          if (data.event === 'sync_conversation_request') {
+            handleOnDemandSync(data.account_id, data.buyer_name)
+          }
+        } catch (_) {}
+      }
+      ws.onclose = () => {
+        setTimeout(() => { if (bridgeWs === ws) connectBridgeWS() }, 3000)
+      }
+    }
+
+    function startSyncLoop() {
+      if (syncTimer) clearInterval(syncTimer)
+      syncTimer = setInterval(async () => {
+        if (!autoSyncEnabled) return
+        for (const slot of config.slots) {
+          await syncSlot(slot)
+        }
+      }, 5000)
+    }
+
+    async function init() {
+      config = await window.desktopAPI.loadConfig()
+      // 兼容旧配置补齐 accountId
+      config.slots.forEach((s, idx) => {
+        if (!s.accountId) s.accountId = idx === 1 ? 'acc_02' : 'acc_01'
+      })
+      document.getElementById('hubFrame').src = config.hubUrl || 'http://127.0.0.1:8000'
+      if (config.slots.length > 0) selectSlot(config.slots[0].id)
+      else selectHub()
+      connectBridgeWS()
+      startSyncLoop()
+    }
+    init()
+  </script>
+</body>
+</html>
